@@ -1,3 +1,4 @@
+const { Markup } = require("telegraf");
 const {
   CALLBACK_QUERY_DATA,
   IOS_INSTRUCTIONS_LINK,
@@ -6,14 +7,22 @@ const {
 const { usersConnector } = require("../../../server");
 const { getUserPersonalDataFromContext } = require("../../../utils/common");
 const { getVlessConnectionString } = require("../../../utils/vless");
+const { showPage } = require("../../../utils/scene-ui");
+
+const escapeHtml = (value) =>
+  String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 
 module.exports = async (ctx) => {
   const { id: chatId } = getUserPersonalDataFromContext(ctx);
   const user = await usersConnector.getUserByChatId(chatId);
 
   if (!user?.chatId) {
-    ctx.reply(
-      `Вы пока что не зарегистрированы в системе, пройдите регистрацию`,
+    await showPage(
+      ctx,
+      "Вы пока что не зарегистрированы в системе, пройдите регистрацию",
     );
     return;
   }
@@ -24,58 +33,55 @@ module.exports = async (ctx) => {
       user?.serverPrefix ?? "",
     );
 
-    await ctx.reply(
-      "Для подключения скопируйте строку ниже, нажав на неё, и следуйте нужной инструкции",
+    await showPage(
+      ctx,
+      "Для подключения скопируйте строку ниже, нажав на неё, и следуйте нужной инструкции\n\n" +
+        `<code>${escapeHtml(connectionString)}</code>`,
+      {
+        parse_mode: "HTML",
+        ...Markup.inlineKeyboard([
+          [
+            Markup.button.callback(
+              "iPhone (Macbook)",
+              CALLBACK_QUERY_DATA.instructionsIosVless,
+            ),
+            Markup.button.callback(
+              "Android",
+              CALLBACK_QUERY_DATA.instructionsAndroidVless,
+            ),
+          ],
+          [
+            Markup.button.callback(
+              "Windows",
+              CALLBACK_QUERY_DATA.instructionsWindowsVless,
+            ),
+            Markup.button.callback(
+              "Keenetic",
+              CALLBACK_QUERY_DATA.instructionsKeeneticVless,
+            ),
+          ],
+        ]),
+      },
     );
-    await ctx.reply(`\`${connectionString}\``, {
-      parse_mode: "MarkdownV2",
-    });
-
-    var vlessOptions = {
-      reply_markup: JSON.stringify({
-        inline_keyboard: [
-          [
-            {
-              text: "iPhone (Macbook)",
-              callback_data: CALLBACK_QUERY_DATA.instructionsIosVless,
-            },
-            {
-              text: "Android",
-              callback_data: CALLBACK_QUERY_DATA.instructionsAndroidVless,
-            },
-          ],
-          [
-            {
-              text: "Windows",
-              callback_data: CALLBACK_QUERY_DATA.instructionsWindowsVless,
-            },
-            {
-              text: "Keenetic",
-              callback_data: CALLBACK_QUERY_DATA.instructionsKeeneticVless,
-            },
-          ],
-        ],
-      }),
-    };
-
-    await ctx.reply("Инструкции по подключению VPN VLESS", vlessOptions);
     return;
   }
 
-  var options = {
-    reply_markup: JSON.stringify({
-      inline_keyboard: [
-        [{ text: "IOS (Apple)", url: IOS_INSTRUCTIONS_LINK }],
-        [{ text: "Android", url: ANDROID_INSTRUCTIONS_LINK }],
-      ],
-    }),
-  };
-  await ctx.reply(
-    `Логин и пароль ниже копируются по клику
+  const linkRows = [];
+  if (IOS_INSTRUCTIONS_LINK) {
+    linkRows.push([Markup.button.url("IOS (Apple)", IOS_INSTRUCTIONS_LINK)]);
+  }
+  if (ANDROID_INSTRUCTIONS_LINK) {
+    linkRows.push([Markup.button.url("Android", ANDROID_INSTRUCTIONS_LINK)]);
+  }
 
-логин: \`${user?.phone}\`
-пароль: \`${user?.password}\``,
-    { parse_mode: "MarkdownV2" },
+  await showPage(
+    ctx,
+    "Логин и пароль ниже копируются по клику\n\n" +
+      `логин: <code>${escapeHtml(user?.phone ?? "")}</code>\n` +
+      `пароль: <code>${escapeHtml(user?.password ?? "")}</code>`,
+    {
+      parse_mode: "HTML",
+      ...Markup.inlineKeyboard(linkRows),
+    },
   );
-  await ctx.reply("Инструкции по подключению VPN", options);
 };

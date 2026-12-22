@@ -6,7 +6,6 @@ const {
   EMAIL_REGEXP,
   PHONE_REGEXP,
   ADMIN_CHAT_ID,
-  USERS_TEXT,
   DEVELOPER_CONTACT,
 } = require("../../constants");
 const { exitButtonScene } = require("../../components/buttons");
@@ -32,7 +31,7 @@ const registrationScene = new Scenes.WizardScene(
     ctx.wizard.state.user.name = name;
     ctx.wizard.state.user.chatId = id;
 
-    ctx.reply(
+    await ctx.reply(
       "Введите ваш номер телефон в формате 79998887766",
       exitButtonScene,
     );
@@ -41,7 +40,7 @@ const registrationScene = new Scenes.WizardScene(
   async (ctx) => {
     const userPhone = normalizeRuPhoneToMsisdn(ctx.message?.text);
     if (!userPhone || !PHONE_REGEXP.test(userPhone)) {
-      ctx.reply(
+      await ctx.reply(
         "Номер введён некорректно. Введите мобильный номер РФ в формате 79998887766",
         exitButtonScene,
       );
@@ -55,7 +54,7 @@ const registrationScene = new Scenes.WizardScene(
 
     ctx.wizard.state.user.phone = userPhone;
 
-    ctx.reply(
+    await ctx.reply(
       "Введите вашу электронную почту в формате: test@mail.ru",
       exitButtonScene,
     );
@@ -63,7 +62,7 @@ const registrationScene = new Scenes.WizardScene(
   },
   async (ctx) => {
     if (!EMAIL_REGEXP.test(ctx?.message?.text)) {
-      ctx.reply(
+      await ctx.reply(
         "Введите корректную почту в формате: test@mail.ru",
         exitButtonScene,
       );
@@ -128,12 +127,12 @@ const registrationScene = new Scenes.WizardScene(
           return getSubscriptionUrlByPhone(phone);
         },
       );
-      await ctx.reply("Вы успешно зарегистрированы!\n\n");
       await ctx.reply(
-        "Настройте ВПН по инструкции внутри вашей ссылки с подпиской 👇👇👇\n" +
+        "✅ Вы успешно зарегистрированы!\n\n" +
+          "Настройте ВПН по инструкции внутри вашей ссылки с подпиской:\n" +
           `${subscriptionUrl}`,
       );
-      keepLastBotMessages = 3;
+      keepLastBotMessages = 1;
       logger.info(
         `Пользователь успешно добавлен ${ctx.wizard.state.user.phone}`,
       );

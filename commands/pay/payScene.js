@@ -23,31 +23,23 @@ const PAYMENT_CALLBACK_QUERY = {
   SIX: `6_${SUBSRIBE_COST[6]}`,
 };
 
-const PAYMENT_ERROR_TEXT = `Произошла ошибка при обработке платежа. Свяжитесь с ${DEVELOPER_CONTACT}`;
+const PAYMENT_ERROR_TEXT = `⚠️ Не удалось обработать платёж. Не отправляйте оплату повторно до уточнения статуса. Свяжитесь с ${DEVELOPER_CONTACT}.\n\nКод: PAYMENT_FAILED`;
 
-const notifyUserAfterPayment = async (ctx, dbUser, period, paymentResult) => {
-  const updatedUser = await usersConnector.getUserByPhone(dbUser.phone);
-  const expiredDateFormatted = dayjs(updatedUser?.expiredDate).format(
-    "DD.MM.YYYY",
-  );
-
-  if (paymentResult?.isMigratedToRemnawave && paymentResult?.subscriptionUrl) {
-    await ctx.telegram.sendMessage(
-      dbUser.chatId,
-      "❗️ Перенёс вас на новый сервер ❗️",
-    );
-    await ctx.telegram.sendMessage(
-      dbUser.chatId,
-      "Для настройки VPN перейдите по ссылке ниже 👇👇👇\n" +
-        `${paymentResult.subscriptionUrl}`,
-    );
+const notifyUserAfterPayment = async (dbUser, period, paymentResult) => {
+  let dateText = "";
+  try {
+    const updatedUser = await usersConnector.getUserByPhone(dbUser.phone);
+    if (updatedUser?.expiredDate) {
+      dateText = ` до ${dayjs(updatedUser.expiredDate).format("DD.MM.YYYY")}`;
+    }
+  } catch (error) {
+    logger.error("Не удалось получить дату после оплаты:", error);
   }
 
-  await ctx.telegram.sendMessage(
-    dbUser.chatId,
-    `Ваш доступ успешно продлён на ${period} мес до ${expiredDateFormatted}
-Приятного пользования!`,
-  );
+  const migration = paymentResult?.isMigratedToRemnawave && paymentResult?.subscriptionUrl
+    ? `\n\nВы перенесены на новый сервер. Ссылка для настройки VPN:\n${paymentResult.subscriptionUrl}`
+    : "";
+  return `✅ Ваш доступ успешно продлён на ${period} мес${dateText}.\nПриятного пользования!${migration}`;
 };
 
 const payScene = new Scenes.WizardScene(
@@ -171,8 +163,8 @@ const payScene = new Scenes.WizardScene(
       return;
     }
 
+    let paymentResult;
     try {
-      let paymentResult;
       await withClientWaiting(
         ctx,
         "⏳ Подтверждаю оплату и продлеваю подписку...",
@@ -184,18 +176,22 @@ const payScene = new Scenes.WizardScene(
             phone: dbUser.phone,
             date: new Date().toISOString(),
           });
-          await notifyUserAfterPayment(ctx, dbUser, period, paymentResult);
         },
       );
-      await sendAdminPaymentInfo(isPayCorrect, ctx);
     } catch (error) {
       await ctx.reply(PAYMENT_ERROR_TEXT);
       await exitToMenu(ctx, { keepLastBotMessages: 1 });
       logger.error("Ошибка при обработке платежа:", error);
-      throw Error(error);
+      return;
     }
 
-    await exitToMenu(ctx);
+    try {
+      await sendAdminPaymentInfo(isPayCorrect, ctx);
+    } catch (error) {
+      logger.error("Не удалось отправить уведомление об оплате:", error);
+    }
+    await ctx.reply(await notifyUserAfterPayment(dbUser, period, paymentResult));
+    await exitToMenu(ctx, { keepLastBotMessages: 1 });
   },
 );
 

@@ -45,8 +45,13 @@ const {
 const {
   extendOnErrorCallbackQuery,
 } = require("./commands/extend/callbackQuery");
-const { applySceneUi, exitToMenu, showMainMenu } = require("./utils/scene-ui");
-const { ADMIN_MENU_SEPARATOR_CALLBACK } = require("./components/buttons");
+const { applySceneUi, exitToMenu, showMainMenu, showPage, showPreviousPage } = require("./utils/scene-ui");
+const {
+  ADMIN_MENU_SEPARATOR_CALLBACK,
+  HOME_CALLBACK,
+  BACK_CALLBACK,
+} = require("./components/buttons");
+const { markScreenStale, getScreen } = require("./utils/screen-state");
 const { getUserPersonalDataFromContext } = require("./utils/common");
 const { isBotBlockedError } = require("./utils/telegram-errors");
 const { usersConnector } = require("./server");
@@ -69,13 +74,6 @@ const handleBlockedUser = async (chatId) => {
 };
 
 const isOutsideScene = (ctx) => !ctx.scene?.current;
-
-const replyMainMenuHintIfIdle = async (ctx) => {
-  if (!isOutsideScene(ctx)) {
-    return;
-  }
-  await showMainMenu(ctx);
-};
 
 const bot = new Telegraf(process.env.BOT_TOKEN, { handlerTimeout: 20000 });
 
@@ -104,6 +102,21 @@ const setupBot = () => {
   const stage = new Scenes.Stage(scenes);
 
   bot.use(session());
+  bot.use(async (ctx, next) => {
+    if (ctx.callbackQuery) {
+      try {
+        await ctx.answerCbQuery();
+      } catch {
+        // callback may already be answered
+      }
+    }
+
+    if (ctx.message?.chat?.id) {
+      markScreenStale(ctx.message.chat.id);
+    }
+
+    return next();
+  });
   bot.use(stage.middleware());
 
   bot.start(startCommand);
@@ -126,9 +139,27 @@ const setupBot = () => {
     await ctx.answerCbQuery();
   });
 
-  bot.hears(USERS_TEXT.goToMain, async (ctx) => {
-    await exitToMenu(ctx);
+  bot.action(HOME_CALLBACK, async (ctx) => {
+    if (ctx.scene?.current) {
+      await exitToMenu(ctx);
+      return;
+    }
+
+    await showMainMenu(ctx);
   });
+  bot.action(BACK_CALLBACK, showPreviousPage);
+
+  bot.hears(
+    [USERS_TEXT.goToMain, USERS_TEXT.mainMenu, USERS_TEXT.exitScene],
+    async (ctx) => {
+      try {
+        await ctx.deleteMessage();
+      } catch {
+        // message may already be gone
+      }
+      await exitToMenu(ctx, { forceNewMenu: false });
+    },
+  );
 
   bot.catch(async (err, ctx) => {
     const { id: chatId } = getUserPersonalDataFromContext(ctx);
@@ -141,8 +172,10 @@ const setupBot = () => {
     logger.error(err, chatId);
 
     try {
-      await ctx.sendMessage("Произошла ошибка, мы разберёмся и поправим 👌");
-      await exitToMenu(ctx);
+      if (ctx.scene?.current) {
+        await exitToMenu(ctx, { showMenu: false });
+      }
+      await showPage(ctx, "⚠️ Произошла ошибка. Попробуйте ещё раз или обратитесь в поддержку.\n\nКод: BOT_ERROR");
     } catch (sendError) {
       if (isBotBlockedError(sendError)) {
         await handleBlockedUser(chatId);
@@ -153,11 +186,11 @@ const setupBot = () => {
     }
   });
 
-  bot.on("callback_query", (ctx) => {
+  bot.on("callback_query", async (ctx) => {
     const queryData = ctx?.update?.callback_query?.data;
 
-    instructionsCallbackQuery(ctx, queryData);
-    extendOnErrorCallbackQuery(ctx, queryData);
+    await instructionsCallbackQuery(ctx, queryData);
+    await extendOnErrorCallbackQuery(ctx, queryData);
   });
 
   bot.on("text", async (ctx) => {
@@ -177,15 +210,11 @@ const setupBot = () => {
       return;
     }
 
-    await replyMainMenuHintIfIdle(ctx);
+    const { id: chatId } = getUserPersonalDataFromContext(ctx);
+    if (!getScreen(chatId)) {
+      await showMainMenu(ctx);
+    }
   });
-
-  bot.on(
-    ["document", "photo", "video", "audio", "voice", "animation"],
-    async (ctx) => {
-      await replyMainMenuHintIfIdle(ctx);
-    },
-  );
 
   return bot;
 };

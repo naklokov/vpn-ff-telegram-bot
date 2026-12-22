@@ -4,6 +4,7 @@ const { exitButtonScene } = require("../../components/buttons");
 const { usersConnector } = require("../../server");
 const { getUserPersonalDataFromContext } = require("../../utils/common");
 const { exitToMenu } = require("../../utils/scene-ui");
+const { markScreenStale } = require("../../utils/screen-state");
 const logger = require("../../utils/logger");
 
 const BROADCAST_DELAY_MS = 50;
@@ -15,6 +16,7 @@ const sendMessageWithRetry = async (telegram, chatId, text) => {
   for (let attempt = 0; attempt < BROADCAST_MAX_RETRIES; attempt++) {
     try {
       await telegram.sendMessage(chatId, text);
+      markScreenStale(chatId);
       return;
     } catch (error) {
       const retryAfter = Number(error?.response?.parameters?.retry_after);
@@ -51,6 +53,7 @@ const runBroadcast = async (telegram, adminChatId, targets, messageText) => {
         adminChatId || ADMIN_CHAT_ID,
         `Рассылка завершена.\n\nОтправлено: ${sent}\nОшибок: ${failed}\nВсего: ${targets.length}`,
       );
+      markScreenStale(adminChatId || ADMIN_CHAT_ID);
     } catch (error) {
       logger.error(error, adminChatId || ADMIN_CHAT_ID);
     }

@@ -6,6 +6,7 @@ const { USERS_TEXT, CMD } = require("../../constants");
 const logger = require("../logger");
 const { Markup } = require("telegraf");
 const { isBotBlockedError } = require("../telegram-errors");
+const { markScreenStale } = require("../screen-state");
 
 const getNotificationMessage = (expiredDate) => `
 Доброго времени суток! 👋  
@@ -66,8 +67,9 @@ const paymentNotificationSheduler = async (bot) => {
         getNotificationMessage(expiredDate),
         Markup.inlineKeyboard([
           Markup.button.callback(USERS_TEXT.pay, CMD.pay),
-        ]).resize(),
+        ]),
       );
+      markScreenStale(chatId);
     } catch (error) {
       if (isBotBlockedError(error)) {
         logger.warn(`Пользователь ${phone} заблокировал бота`);

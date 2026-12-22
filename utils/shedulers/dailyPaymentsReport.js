@@ -3,6 +3,7 @@ const dayjs = require("dayjs");
 const { paymentConnector } = require("../../server");
 const { ADMIN_CHAT_ID } = require("../../constants");
 const logger = require("../logger");
+const { markScreenStale } = require("../screen-state");
 
 const formatMoney = (value) => `${Number(value || 0)}₽`;
 
@@ -26,6 +27,7 @@ const paymentsReportTask = async (bot) => {
         ADMIN_CHAT_ID,
         "Отчёт по оплатам за сутки: новых оплат нет.",
       );
+      markScreenStale(ADMIN_CHAT_ID);
       return;
     }
 
@@ -47,6 +49,7 @@ const paymentsReportTask = async (bot) => {
       `Итого за сутки: ${formatMoney(total)}`;
 
     await bot.telegram.sendMessage(ADMIN_CHAT_ID, message);
+    markScreenStale(ADMIN_CHAT_ID);
   } catch (error) {
     logger.error("Ошибка ежедневного отчёта по оплатам", error);
   }

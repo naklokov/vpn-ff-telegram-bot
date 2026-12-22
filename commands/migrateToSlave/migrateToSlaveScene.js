@@ -19,13 +19,14 @@ const {
   getSubscriptionUrlByPhone,
 } = require("../../utils/remnawave");
 const { exitToMenu } = require("../../utils/scene-ui");
+const { markScreenStale } = require("../../utils/screen-state");
 
 const migrateToSlaveScene = new Scenes.WizardScene(
   SCENE_IDS.MIGRATE_TO_SLAVE,
   async (ctx) => {
     const { id: chatId } = getUserPersonalDataFromContext(ctx);
     if (chatId !== ADMIN_CHAT_ID) {
-      ctx.reply("Вам сюда нельзя)");
+      await ctx.reply("Вам сюда нельзя)");
       await exitToMenu(ctx, { keepLastBotMessages: 1 });
       return;
     }
@@ -98,6 +99,7 @@ const migrateToSlaveScene = new Scenes.WizardScene(
             "Если у вас возникли вопросы, пишите 👉 " +
             DEVELOPER_CONTACT,
         );
+        markScreenStale(dbUser.chatId);
       }
 
       await ctx.reply(
