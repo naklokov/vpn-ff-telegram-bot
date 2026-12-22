@@ -17,12 +17,12 @@ const extendScene = new Scenes.WizardScene(
   async (ctx) => {
     const { id: chatId } = getUserPersonalDataFromContext(ctx);
     if (chatId !== ADMIN_CHAT_ID) {
-      ctx.reply("Вам сюда нельзя)");
+      await ctx.reply("Вам сюда нельзя)");
       await exitToMenu(ctx, { keepLastBotMessages: 1 });
       return;
     }
 
-    ctx.reply("Введите логин пользователя", exitButtonScene);
+    await ctx.reply("Введите логин пользователя", exitButtonScene);
     return ctx.wizard.next();
   },
   async (ctx) => {
@@ -30,12 +30,12 @@ const extendScene = new Scenes.WizardScene(
     ctx.wizard.state.extend = {};
     const userPhone = normalizeRuPhoneToMsisdn(ctx.message?.text);
     if (!userPhone || !PHONE_REGEXP.test(userPhone)) {
-      ctx.reply("Логин введён некорректно", exitButtonScene);
+      await ctx.reply("Логин введён некорректно", exitButtonScene);
       return;
     }
 
     ctx.wizard.state.extend.login = userPhone;
-    ctx.reply("Введите количество месяцев для продления", exitButtonScene);
+    await ctx.reply("Введите количество месяцев для продления", exitButtonScene);
     return ctx.wizard.next();
   },
   async (ctx) => {
@@ -54,17 +54,12 @@ const extendScene = new Scenes.WizardScene(
       }
 
       await usersConnector.extendUserByPhone(phone, months);
-      await ctx.reply(`Пользователь ${phone} успешно продлён на ${months} мес`);
+      await ctx.reply(`✅ Пользователь ${phone} успешно продлён на ${months} мес`);
       await exitToMenu(ctx, { keepLastBotMessages: 1 });
     } catch (error) {
-      const message =
-        error instanceof Error && error.message
-          ? error.message
-          : "Произошла ошибка при продлении периода";
-      await ctx.reply(message);
-      logger.error("Произошла ошибка при продлении периода");
+      await ctx.reply("⚠️ Не удалось продлить подписку. Обратитесь в поддержку.\n\nКод: EXTEND_FAILED");
+      logger.error("Произошла ошибка при продлении периода", error);
       await exitToMenu(ctx, { keepLastBotMessages: 1 });
-      throw Error(error);
     }
   },
 );

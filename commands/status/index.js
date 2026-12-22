@@ -1,15 +1,16 @@
 const dayjs = require("dayjs");
 const { usersConnector } = require("../../server");
 const { getUserPersonalDataFromContext } = require("../../utils/common");
-const { exitButton } = require("../../components/buttons");
+const { showPage } = require("../../utils/scene-ui");
 
 module.exports = async (ctx) => {
   const { id: chatId } = getUserPersonalDataFromContext(ctx);
   const user = await usersConnector.getUserByChatId(chatId);
 
   if (!user?.chatId) {
-    ctx.reply(
-      `Вы пока что не зарегистрированы в системе, пройдите регистрацию`,
+    await showPage(
+      ctx,
+      "Вы пока что не зарегистрированы в системе, пройдите регистрацию",
     );
     return;
   }
@@ -19,15 +20,12 @@ module.exports = async (ctx) => {
     user.expiredDate,
   ).format("DD.MM.YYYY")}`;
 
-  ctx.replyWithMarkdown(
-    `
-*Инструкции по подключению*
-/instructions
-
-*Состояние подключения*
-- ${statusText}
-- ${expiredDateText}
-`,
-    exitButton,
+  await showPage(
+    ctx,
+    "*Инструкции по подключению*\n/instructions\n\n" +
+      "*Состояние подключения*\n" +
+      `- ${statusText}\n` +
+      `- ${expiredDateText}`,
+    { parse_mode: "Markdown" },
   );
 };

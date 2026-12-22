@@ -18,20 +18,20 @@ const checkUserScene = new Scenes.WizardScene(
   async (ctx) => {
     const { id: chatId } = getUserPersonalDataFromContext(ctx);
     if (chatId !== ADMIN_CHAT_ID) {
-      ctx.reply("Вам сюда нельзя)");
+      await ctx.reply("Вам сюда нельзя)");
       await exitToMenu(ctx, { keepLastBotMessages: 1 });
       return;
     }
     // инициализация формы пользователя
     ctx.wizard.state.extend = {};
 
-    ctx.reply("Введите логин пользователя", exitButtonScene);
+    await ctx.reply("Введите логин пользователя", exitButtonScene);
     return ctx.wizard.next();
   },
   async (ctx) => {
     const normalizedPhone = normalizeRuPhoneToMsisdn(ctx.message?.text);
     if (!normalizedPhone || !PHONE_REGEXP.test(normalizedPhone)) {
-      ctx.reply("Логин введён некорректно", exitButtonScene);
+      await ctx.reply("Логин введён некорректно", exitButtonScene);
       return;
     }
 

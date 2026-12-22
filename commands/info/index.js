@@ -1,12 +1,11 @@
-const { exitButton } = require("../../components/buttons");
 const { getMarkdownContentSync } = require("../../utils/common");
+const { showPage } = require("../../utils/scene-ui");
 const path = require("path");
 
-module.exports = (ctx) => {
+module.exports = async (ctx) => {
   const infoReplyContent = getMarkdownContentSync(
     path.dirname(__filename) + "/content.md",
   );
 
-  //  const infoReplyContent = getNotionPage(NOTION_PAGE_ID_MAP.IOS_INSTRUCTIONS);
-  ctx.replyWithMarkdown(infoReplyContent, exitButton);
+  await showPage(ctx, infoReplyContent, { parse_mode: "Markdown" });
 };

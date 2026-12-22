@@ -10,11 +10,17 @@ module.exports = async (ctx) => {
       }
       ctx.session.referralUserLogin = referralUserLogin;
     } else {
-      ctx.reply(
+      await ctx.reply(
         "⚠️ Ваша реферральная ссылка некорректна, обратитесь к человеку кто вам её отправил",
       );
     }
   }
 
-  await showMainMenu(ctx, { forceNew: true });
+  try {
+    await ctx.deleteMessage();
+  } catch {
+    // command message may already be gone
+  }
+
+  await showMainMenu(ctx);
 };

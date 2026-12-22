@@ -7,7 +7,8 @@
     "start": "cross-env NODE_ENV=development WITHOUT_CLI=true nodemon index.js",
     "prod": "nodemon index.js",
     "publish": "node scripts/publish.js",
-    "migration": "node scripts/migration.js"
+    "migration": "node scripts/migration.js",
+    "test": "node --test test/*.test.js"
   },
   "keywords": [
     "client",

@@ -7,6 +7,25 @@ const { getSubscriptionUrlByPhone } = require("../utils/remnawave");
 const { buildRegistrationUrl } = require("../utils/registration-link");
 
 const ADMIN_MENU_SEPARATOR_CALLBACK = "admin_menu_separator";
+const HOME_CALLBACK = "go_home";
+const BACK_CALLBACK = "go_back";
+
+const homeButton = Markup.button.callback(USERS_TEXT.mainMenu, HOME_CALLBACK);
+const backButton = Markup.button.callback("⬅️ Назад", BACK_CALLBACK);
+
+const homeKeyboard = () => Markup.inlineKeyboard([[homeButton]]);
+
+const withHomeButton = (extra = {}) => {
+  const keyboard = extra.reply_markup?.inline_keyboard ?? [];
+
+  return {
+    ...extra,
+    reply_markup: {
+      ...extra.reply_markup,
+      inline_keyboard: [...keyboard, [backButton, homeButton]],
+    },
+  };
+};
 
 const exitButtonScene = Markup.keyboard([[USERS_TEXT.exitScene]]).resize();
 
@@ -121,4 +140,8 @@ module.exports = {
   getMainMenu,
   getMainMenuText,
   ADMIN_MENU_SEPARATOR_CALLBACK,
+  HOME_CALLBACK,
+  BACK_CALLBACK,
+  homeKeyboard,
+  withHomeButton,
 };
