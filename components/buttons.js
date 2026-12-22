@@ -92,9 +92,7 @@ const getMainMenu = async (ctx) => {
       ...toTwoColumns([
         Markup.button.callback(USERS_TEXT.extend, CMD.extend),
         Markup.button.callback(USERS_TEXT.rupor, CMD.rupor),
-        Markup.button.callback(USERS_TEXT.emailRupor, CMD.emailRupor),
         Markup.button.callback(USERS_TEXT.checkUser, CMD.checkUser),
-        Markup.button.callback(USERS_TEXT.migrateToSlave, CMD.migrateToSlave),
       ]),
     );
     rows.push([
